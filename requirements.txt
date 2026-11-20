@@ -1,0 +1,4 @@
+flask>=3.0,<4
+psycopg2-binary>=2.9,<3
+gunicorn>=22,<24        # production web server (Linux, macOS, Docker)
+waitress>=3,<4          # production web server that also works on Windows
