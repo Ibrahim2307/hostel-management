@@ -79,3 +79,26 @@ CREATE TABLE IF NOT EXISTS beds (
     CONSTRAINT fk_bed_room     FOREIGN KEY (room_id) REFERENCES rooms (room_id)
                                ON UPDATE CASCADE ON DELETE RESTRICT
 );
+
+-- 6. STUDENTS
+CREATE TABLE IF NOT EXISTS students (
+    student_id      INT          GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    student_number  VARCHAR(10)  NOT NULL,
+    first_name      VARCHAR(50)  NOT NULL,
+    last_name       VARCHAR(50)  NOT NULL,
+    gender          CHAR(1)      NOT NULL,
+    date_of_birth   DATE         NOT NULL,
+    email           VARCHAR(120) NOT NULL,
+    phone           VARCHAR(20),
+    programme       VARCHAR(80)  NOT NULL,
+    year_of_study   SMALLINT     NOT NULL DEFAULT 1,
+    status          VARCHAR(12)  NOT NULL DEFAULT 'ACTIVE',
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    CONSTRAINT uq_student_number UNIQUE (student_number),
+    CONSTRAINT uq_student_email  UNIQUE (email),
+    CONSTRAINT ck_student_gender CHECK (gender IN ('M','F')),
+    CONSTRAINT ck_student_dob    CHECK (date_of_birth BETWEEN DATE '1950-01-01' AND DATE '2015-12-31'),
+    CONSTRAINT ck_student_email  CHECK (email ~* '^[^@\s]+@[^@\s]+\.[a-z]{2,}$'),
+    CONSTRAINT ck_student_year   CHECK (year_of_study BETWEEN 1 AND 7),
+    CONSTRAINT ck_student_status CHECK (status IN ('ACTIVE','SUSPENDED','GRADUATED','WITHDRAWN'))
+);
