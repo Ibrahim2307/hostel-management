@@ -102,3 +102,29 @@ CREATE TABLE IF NOT EXISTS students (
     CONSTRAINT ck_student_year   CHECK (year_of_study BETWEEN 1 AND 7),
     CONSTRAINT ck_student_status CHECK (status IN ('ACTIVE','SUSPENDED','GRADUATED','WITHDRAWN'))
 );
+
+-- 7. ALLOCATIONS
+CREATE TABLE IF NOT EXISTS allocations (
+    allocation_id         INT           GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    student_id            INT           NOT NULL,
+    bed_id                INT           NOT NULL,
+    allocated_by          INT           NOT NULL,
+    start_date            DATE          NOT NULL,
+    end_date              DATE          NOT NULL,
+    actual_checkout_date  DATE,
+    monthly_rate          NUMERIC(10,2) NOT NULL,
+    status                VARCHAR(10)   NOT NULL DEFAULT 'ACTIVE',
+    created_at            TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    CONSTRAINT ck_alloc_status    CHECK (status IN ('ACTIVE','COMPLETED','CANCELLED')),
+    CONSTRAINT ck_alloc_dates     CHECK (end_date > start_date),
+    CONSTRAINT ck_alloc_checkout  CHECK (actual_checkout_date IS NULL
+                                         OR actual_checkout_date BETWEEN start_date AND end_date),
+    CONSTRAINT ck_alloc_status_checkout CHECK ((status = 'COMPLETED') = (actual_checkout_date IS NOT NULL)),
+    CONSTRAINT ck_alloc_rate      CHECK (monthly_rate > 0),
+    CONSTRAINT fk_alloc_student   FOREIGN KEY (student_id)   REFERENCES students (student_id)
+                                  ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_alloc_bed       FOREIGN KEY (bed_id)       REFERENCES beds (bed_id)
+                                  ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_alloc_staff     FOREIGN KEY (allocated_by) REFERENCES staff (staff_id)
+                                  ON UPDATE CASCADE ON DELETE RESTRICT
+);
