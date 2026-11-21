@@ -193,3 +193,35 @@ CREATE TABLE IF NOT EXISTS allocation_audit (
     CONSTRAINT fk_audit_alloc  FOREIGN KEY (allocation_id) REFERENCES allocations (allocation_id)
                                ON UPDATE CASCADE ON DELETE RESTRICT
 );
+
+-- INDEXES
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_alloc_active_bed
+    ON allocations (bed_id) WHERE status = 'ACTIVE';
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_alloc_active_student
+    ON allocations (student_id) WHERE status = 'ACTIVE';
+
+CREATE INDEX IF NOT EXISTS ix_alloc_student_start
+    ON allocations (student_id, start_date DESC);
+
+CREATE INDEX IF NOT EXISTS ix_payments_alloc_date
+    ON payments (allocation_id, payment_date);
+
+CREATE INDEX IF NOT EXISTS ix_maint_room_status
+    ON maintenance_requests (room_id, status);
+
+CREATE INDEX IF NOT EXISTS ix_maint_open_by_tech
+    ON maintenance_requests (assigned_to, priority)
+    WHERE status IN ('OPEN','IN_PROGRESS');
+
+CREATE INDEX IF NOT EXISTS ix_students_name
+    ON students (last_name, first_name);
+
+CREATE INDEX IF NOT EXISTS ix_rooms_type ON rooms (room_type_id);
+
+CREATE INDEX IF NOT EXISTS ix_audit_alloc_time ON allocation_audit (allocation_id, changed_at);
+
+COMMENT ON TABLE allocations IS 'Associative entity: which student holds which bed, when, at what rate.';
+COMMENT ON COLUMN staff.password_hash IS 'Salted scrypt/PBKDF2 hash (never plain text); NULL = staff member cannot log in.';
+COMMENT ON INDEX uq_alloc_active_bed IS 'Enforces one active occupant per bed; partial unique index.';
