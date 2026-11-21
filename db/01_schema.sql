@@ -128,3 +128,68 @@ CREATE TABLE IF NOT EXISTS allocations (
     CONSTRAINT fk_alloc_staff     FOREIGN KEY (allocated_by) REFERENCES staff (staff_id)
                                   ON UPDATE CASCADE ON DELETE RESTRICT
 );
+
+-- 8. PAYMENTS
+CREATE TABLE IF NOT EXISTS payments (
+    payment_id     INT           GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    allocation_id  INT           NOT NULL,
+    amount         NUMERIC(10,2) NOT NULL,
+    payment_date   DATE          NOT NULL DEFAULT CURRENT_DATE,
+    method         VARCHAR(15)   NOT NULL,
+    reference_no   VARCHAR(30)   NOT NULL,
+    received_by    INT           NOT NULL,
+    notes          VARCHAR(200),
+    CONSTRAINT uq_payment_reference UNIQUE (reference_no),
+    CONSTRAINT ck_payment_amount    CHECK (amount > 0 AND amount <= 10000),
+    CONSTRAINT ck_payment_method    CHECK (method IN ('CASH','CARD','BANK_TRANSFER','MOBILE_MONEY')),
+    CONSTRAINT fk_payment_alloc     FOREIGN KEY (allocation_id) REFERENCES allocations (allocation_id)
+                                    ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_payment_staff     FOREIGN KEY (received_by)   REFERENCES staff (staff_id)
+                                    ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+-- 9. MAINTENANCE_REQUESTS
+CREATE TABLE IF NOT EXISTS maintenance_requests (
+    request_id     INT           GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    room_id        INT           NOT NULL,
+    reported_by    INT,
+    assigned_to    INT,
+    category       VARCHAR(15)   NOT NULL,
+    priority       VARCHAR(6)    NOT NULL DEFAULT 'MEDIUM',
+    title          VARCHAR(100)  NOT NULL,
+    description    TEXT,
+    status         VARCHAR(12)   NOT NULL DEFAULT 'OPEN',
+    reported_at    TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    resolved_at    TIMESTAMPTZ,
+    repair_cost    NUMERIC(10,2) NOT NULL DEFAULT 0,
+    CONSTRAINT ck_maint_category CHECK (category IN ('PLUMBING','ELECTRICAL','FURNITURE','HVAC',
+                                                     'CLEANING','INTERNET','PEST_CONTROL','OTHER')),
+    CONSTRAINT ck_maint_priority CHECK (priority IN ('LOW','MEDIUM','HIGH','URGENT')),
+    CONSTRAINT ck_maint_status   CHECK (status IN ('OPEN','IN_PROGRESS','RESOLVED','CLOSED')),
+    CONSTRAINT ck_maint_cost     CHECK (repair_cost >= 0),
+    CONSTRAINT ck_maint_assigned CHECK (status = 'OPEN' OR assigned_to IS NOT NULL),
+    CONSTRAINT ck_maint_resolved CHECK ((status IN ('RESOLVED','CLOSED')) = (resolved_at IS NOT NULL)),
+    CONSTRAINT ck_maint_times    CHECK (resolved_at IS NULL OR resolved_at >= reported_at),
+    CONSTRAINT fk_maint_room     FOREIGN KEY (room_id)     REFERENCES rooms (room_id)
+                                 ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_maint_student  FOREIGN KEY (reported_by) REFERENCES students (student_id)
+                                 ON UPDATE CASCADE ON DELETE SET NULL,
+    CONSTRAINT fk_maint_staff    FOREIGN KEY (assigned_to) REFERENCES staff (staff_id)
+                                 ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+-- 10. ALLOCATION_AUDIT
+CREATE TABLE IF NOT EXISTS allocation_audit (
+    audit_id       BIGINT       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    allocation_id  INT          NOT NULL,
+    action         VARCHAR(10)  NOT NULL,
+    old_status     VARCHAR(10),
+    new_status     VARCHAR(10),
+    old_bed_id     INT,
+    new_bed_id     INT,
+    changed_by     TEXT         NOT NULL DEFAULT current_user,
+    changed_at     TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    CONSTRAINT ck_audit_action CHECK (action IN ('INSERT','UPDATE')),
+    CONSTRAINT fk_audit_alloc  FOREIGN KEY (allocation_id) REFERENCES allocations (allocation_id)
+                               ON UPDATE CASCADE ON DELETE RESTRICT
+);
