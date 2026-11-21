@@ -37,3 +37,45 @@ CREATE TABLE IF NOT EXISTS hostels (
     CONSTRAINT fk_hostel_warden  FOREIGN KEY (warden_id) REFERENCES staff (staff_id)
                                  ON UPDATE CASCADE ON DELETE SET NULL
 );
+
+-- 3. ROOM_TYPES
+CREATE TABLE IF NOT EXISTS room_types (
+    room_type_id  SMALLINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    type_name     VARCHAR(20)   NOT NULL,
+    capacity      SMALLINT      NOT NULL,
+    monthly_fee   NUMERIC(10,2) NOT NULL,
+    description   VARCHAR(200),
+    CONSTRAINT uq_room_type_name UNIQUE (type_name),
+    CONSTRAINT ck_room_type_cap  CHECK (capacity BETWEEN 1 AND 6),
+    CONSTRAINT ck_room_type_fee  CHECK (monthly_fee > 0)
+);
+
+-- 4. ROOMS
+CREATE TABLE IF NOT EXISTS rooms (
+    room_id       INT          GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    hostel_id     INT          NOT NULL,
+    room_type_id  SMALLINT     NOT NULL,
+    room_number   VARCHAR(10)  NOT NULL,
+    floor_no      SMALLINT     NOT NULL,
+    status        VARCHAR(20)  NOT NULL DEFAULT 'AVAILABLE',
+    CONSTRAINT uq_room_per_hostel UNIQUE (hostel_id, room_number),
+    CONSTRAINT ck_room_floor      CHECK (floor_no BETWEEN 0 AND 30),
+    CONSTRAINT ck_room_status     CHECK (status IN ('AVAILABLE','UNDER_MAINTENANCE','CLOSED')),
+    CONSTRAINT fk_room_hostel     FOREIGN KEY (hostel_id)    REFERENCES hostels (hostel_id)
+                                  ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_room_type       FOREIGN KEY (room_type_id) REFERENCES room_types (room_type_id)
+                                  ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+-- 5. BEDS
+CREATE TABLE IF NOT EXISTS beds (
+    bed_id     INT          GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    room_id    INT          NOT NULL,
+    bed_label  CHAR(1)      NOT NULL,
+    status     VARCHAR(20)  NOT NULL DEFAULT 'IN_SERVICE',
+    CONSTRAINT uq_bed_per_room UNIQUE (room_id, bed_label),
+    CONSTRAINT ck_bed_label    CHECK (bed_label BETWEEN 'A' AND 'F'),
+    CONSTRAINT ck_bed_status   CHECK (status IN ('IN_SERVICE','OUT_OF_SERVICE')),
+    CONSTRAINT fk_bed_room     FOREIGN KEY (room_id) REFERENCES rooms (room_id)
+                               ON UPDATE CASCADE ON DELETE RESTRICT
+);
