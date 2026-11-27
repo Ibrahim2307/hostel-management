@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block content %}
+<h1>Occupancy</h1>
+<p class="lead">{{ totals.occupied }} of {{ totals.capacity }} beds occupied ({{ totals.pct }}%), {{ totals.free }} free to allocate. Calculated live from active allocations.</p>
+<div class="card scroll"><table>
+ <tr><th>Hostel</th><th>Policy</th><th class="num">Rooms</th><th class="num">Capacity</th><th class="num">Occupied</th><th class="num">Free</th><th>Occupancy</th></tr>
+ {% for h in hostels %}
+ <tr><td><a href="{{ url_for('main.dashboard', hostel=h.hostel_code) }}">{{ h.hostel_name }}</a> ({{ h.hostel_code }})</td>
+     <td>{{ h.gender_policy }}</td><td class="num">{{ h.rooms }}</td><td class="num">{{ h.design_capacity }}</td>
+     <td class="num">{{ h.occupied_beds }}</td><td class="num">{{ h.free_beds }}</td>
+     <td><span class="bar"><span style="width: {{ h.occupancy_pct }}%"></span></span> {{ h.occupancy_pct }}%</td></tr>
+ {% endfor %}
+</table></div>
+{% if rooms %}
+<h2>Rooms in {{ selected }}</h2>
+<div class="card scroll"><table>
+ <tr><th>Room</th><th>Floor</th><th>Type</th><th class="num">Capacity</th><th class="num">In service</th><th class="num">Occupied</th><th class="num">Free</th><th class="num">%</th><th>State</th></tr>
+ {% for r in rooms %}
+ <tr><td>{{ r.room_number }}</td><td>{{ r.floor_no }}</td><td>{{ r.room_type }}</td><td class="num">{{ r.capacity }}</td>
+     <td class="num">{{ r.beds_in_service }}</td><td class="num">{{ r.occupied_beds }}</td><td class="num">{{ r.free_beds }}</td>
+     <td class="num">{{ r.occupancy_pct }}</td><td><span class="badge {{ r.occupancy_state }}">{{ r.occupancy_state }}</span></td></tr>
+ {% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}
