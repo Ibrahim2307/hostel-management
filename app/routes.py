@@ -119,3 +119,64 @@ def transfer():
     report(err, f"{f['student']} moves to {t['hostel_code']}-{t['room_number']}-{t['bed_label']} "
                 f"from {f['effective']}.", "Transfer failed (nothing was changed)")
     return redirect(url_for("main.residents"))
+
+
+# ------------------------------------------------------------------ payments
+@bp.route("/payments", methods=["GET", "POST"])
+@roles_required(*CASHIERS)
+def payments():
+    if request.method == "POST":
+        f = request.form
+        reference = f"WEB-{date.today():%Y%m%d}-{f['allocation_id']}-{secrets.token_hex(3)}"
+        rows, err = run_write(
+            """INSERT INTO payments (allocation_id, amount, method, reference_no, received_by)
+               VALUES (%s, %s, %s, %s, %s) RETURNING reference_no""",
+            (f["allocation_id"], f["amount"], f["method"], reference, g.user["staff_id"]))
+        report(err, f"Payment recorded, receipt {rows[0]['reference_no']}." if rows else "",
+               "Payment refused")
+        return redirect(url_for("main.payments"))
+
+    balances = query("SELECT * FROM v_student_balances WHERE balance > 0 ORDER BY balance DESC, student_number")
+    return render_template("payments.html", balances=balances,
+                           outstanding=sum(b["balance"] for b in balances))
+
+
+# ------------------------------------------------------------------ maintenance
+@bp.route("/maintenance")
+@login_required
+def maintenance():
+    return render_template(
+        "maintenance.html",
+        tickets=query("SELECT * FROM v_open_maintenance ORDER BY priority_rank, reported_at"),
+        rooms=query("""SELECT r.room_id, h.hostel_code || '-' || r.room_number AS label FROM rooms r
+                       JOIN hostels h ON h.hostel_id = r.hostel_id ORDER BY label"""),
+        technicians=query("""SELECT staff_id, first_name || ' ' || last_name AS name FROM staff
+                             WHERE role = 'TECHNICIAN' AND is_active ORDER BY staff_number"""),
+        can_edit=g.user["role"] in TICKET_EDITORS)
+
+
+@bp.route("/maintenance/new", methods=["POST"])
+@login_required
+def new_ticket():
+    f = request.form
+    _, err = run_write("""INSERT INTO maintenance_requests (room_id, category, priority, title, description)
+                          VALUES (%s, %s, %s, %s, %s) RETURNING request_id""",
+                       (f["room_id"], f["category"], f["priority"], f["title"],
+                        f"Raised in web app by {g.user['staff_number']}"))
+    report(err, "Ticket raised.", "Ticket not saved")
+    return redirect(url_for("main.maintenance"))
+
+
+@bp.route("/maintenance/<int:request_id>/update", methods=["POST"])
+@roles_required(*TICKET_EDITORS)
+def update_ticket(request_id):
+    f = request.form
+    _, err = run_write("""UPDATE maintenance_requests
+                          SET assigned_to = COALESCE(%s, assigned_to),
+                              status      = %s,
+                              repair_cost = COALESCE(%s, repair_cost)
+                          WHERE request_id = %s RETURNING request_id""",
+                       (blank_to_none(f.get("assigned_to")), f["status"],
+                        blank_to_none(f.get("repair_cost")), request_id))
+    report(err, f"Ticket {request_id} updated.", f"Ticket {request_id} not updated")
+    return redirect(url_for("main.maintenance"))
