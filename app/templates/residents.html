@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block content %}
+<h1>Current residents</h1>
+<p class="lead">{{ rows|length }} active allocations. Check-outs and transfers are logged by the audit trigger.</p>
+<div class="card"><h2 style="margin-top:0">Transfer a student</h2>
+ <form class="grid" method="post" action="{{ url_for('main.transfer') }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label>Student<select name="student">{% for r in rows %}<option value="{{ r.student_number }}">{{ r.student_number }} {{ r.student_name }} ({{ r.bed }})</option>{% endfor %}</select></label>
+  <label>New bed<select name="bed_id">{% for b in beds %}<option value="{{ b.bed_id }}">{{ b.hostel_code }}-{{ b.room_number }}-{{ b.bed_label }} {{ b.room_type }}{{ ' (' ~ b.room_current_gender ~ ')' if b.room_current_gender else '' }}</option>{% endfor %}</select></label>
+  <label>From (first of a month)<input type="date" name="effective" value="{{ effective }}" required></label>
+  <button type="submit">Transfer</button>
+ </form></div>
+<div class="card scroll"><table>
+ <tr><th>Student</th><th>Name</th><th>Bed</th><th>From</th><th>To</th><th class="num">Rate</th><th>Check out on</th></tr>
+ {% for r in rows %}
+ <tr><td>{{ r.student_number }}</td><td>{{ r.student_name }}</td><td>{{ r.bed }}</td><td>{{ r.start_date }}</td><td>{{ r.end_date }}</td>
+     <td class="num">{{ r.monthly_rate }}</td>
+     <td><form class="inline" method="post" action="{{ url_for('main.checkout', allocation_id=r.allocation_id) }}">
+       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+       <input type="date" name="checkout" value="{{ r.end_date }}" required><button type="submit">Check out</button></form></td></tr>
+ {% endfor %}
+</table></div>
+{% endblock %}
