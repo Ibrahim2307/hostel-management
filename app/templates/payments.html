@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block content %}
+<h1>Payments and balances</h1>
+<p class="lead">Outstanding total {{ outstanding }} across {{ balances|length }} stays. You are recorded as the receiving staff member; overpayments are refused by the database.</p>
+<div class="card"><form class="grid" method="post">
+ <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+ <label>Stay<select name="allocation_id" required>
+   {% for b in balances %}<option value="{{ b.allocation_id }}">{{ b.student_number }} {{ b.student_name }}, {{ b.bed }} (owes {{ b.balance }})</option>{% endfor %}</select></label>
+ <label>Amount<input type="number" name="amount" step="0.01" min="0.01" value="220.00" required></label>
+ <label>Method<select name="method">{% for m in ['CARD','BANK_TRANSFER','MOBILE_MONEY','CASH'] %}<option>{{ m }}</option>{% endfor %}</select></label>
+ <button type="submit">Record payment</button>
+</form></div>
+<h2>Outstanding balances</h2>
+<div class="card scroll"><table>
+ <tr><th>Student</th><th>Name</th><th>Bed</th><th>Status</th><th class="num">Due</th><th class="num">Paid</th><th class="num">Balance</th><th>Last payment</th></tr>
+ {% for b in balances %}<tr><td>{{ b.student_number }}</td><td>{{ b.student_name }}</td><td>{{ b.bed }}</td><td>{{ b.allocation_status }}</td>
+   <td class="num">{{ b.amount_due }}</td><td class="num">{{ b.amount_paid }}</td><td class="num">{{ b.balance }}</td><td>{{ b.last_payment or 'never' }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

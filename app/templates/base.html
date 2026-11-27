@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Hostel Management{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head><body>
+<header><strong>Hostel Management</strong>
+ {% if g.user %}
+ {% set role = g.user.role %}
+ <nav>
+  {% for ep, label, roles in [
+       ('main.dashboard',   'Occupancy',   ['ADMIN','WARDEN','ACCOUNTANT','TECHNICIAN']),
+       ('main.assign',      'Assign bed',  ['ADMIN','WARDEN']),
+       ('main.residents',   'Residents',   ['ADMIN','WARDEN']),
+       ('main.payments',    'Payments',    ['ADMIN','ACCOUNTANT']),
+       ('main.maintenance', 'Maintenance', ['ADMIN','WARDEN','ACCOUNTANT','TECHNICIAN'])] if role in roles %}
+   <a href="{{ url_for(ep) }}" class="{{ 'on' if request.endpoint == ep else '' }}">{{ label }}</a>
+  {% endfor %}
+ </nav>
+ <span class="who">{{ g.user.name }} &middot; {{ g.user.role|lower }}
+  <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
+   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="link" type="submit">Sign out</button></form></span>
+ {% endif %}
+</header>
+<main>
+ {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+ {% block content %}{% endblock %}
+</main></body></html>

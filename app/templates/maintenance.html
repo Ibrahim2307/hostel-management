@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block content %}
+<h1>Maintenance</h1>
+<p class="lead">{{ tickets|length }} unfinished tickets, most urgent first.</p>
+<div class="card"><form class="grid" method="post" action="{{ url_for('main.new_ticket') }}">
+ <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+ <label>Room<select name="room_id">{% for r in rooms %}<option value="{{ r.room_id }}">{{ r.label }}</option>{% endfor %}</select></label>
+ <label>Category<select name="category">{% for c in ['PLUMBING','ELECTRICAL','FURNITURE','HVAC','CLEANING','INTERNET','PEST_CONTROL','OTHER'] %}<option>{{ c }}</option>{% endfor %}</select></label>
+ <label>Priority<select name="priority">{% for p in ['LOW','MEDIUM','HIGH','URGENT'] %}<option {{ 'selected' if p == 'MEDIUM' else '' }}>{{ p }}</option>{% endfor %}</select></label>
+ <label>Title<input name="title" maxlength="100" required></label>
+ <button type="submit">Raise ticket</button>
+</form></div>
+<div class="card scroll"><table>
+ <tr><th>#</th><th>Room</th><th>Category</th><th>Priority</th><th>Title</th><th>Status</th><th>Technician</th>{% if can_edit %}<th>Update</th>{% endif %}</tr>
+ {% for t in tickets %}
+ <tr><td>{{ t.request_id }}</td><td>{{ t.room }}</td><td>{{ t.category }}</td><td><span class="badge {{ t.priority }}">{{ t.priority }}</span></td>
+   <td>{{ t.title }}</td><td>{{ t.status }}</td><td>{{ t.technician }}</td>
+   {% if can_edit %}<td><form class="inline" method="post" action="{{ url_for('main.update_ticket', request_id=t.request_id) }}">
+     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+     <select name="assigned_to"><option value="">(keep)</option>{% for s in technicians %}<option value="{{ s.staff_id }}">{{ s.name }}</option>{% endfor %}</select>
+     <select name="status">{% for s in ['OPEN','IN_PROGRESS','RESOLVED','CLOSED'] %}<option {{ 'selected' if s == t.status else '' }}>{{ s }}</option>{% endfor %}</select>
+     <input type="number" name="repair_cost" step="0.01" min="0" placeholder="cost" style="width:80px">
+     <button type="submit">Save</button></form></td>{% endif %}</tr>
+ {% endfor %}
+</table></div>
+{% endblock %}

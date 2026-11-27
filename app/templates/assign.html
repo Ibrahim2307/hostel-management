@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block content %}
+<h1>Assign an available bed</h1>
+<p class="lead">The database picks the best free bed (partly filled rooms first) and checks every allocation rule. You are recorded as the allocating staff member.</p>
+<div class="card"><form class="grid" method="post">
+ <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+ <label>Student (waiting list: {{ waiting|length }})<select name="student" required>
+   {% for s in waiting %}<option value="{{ s.student_number }}">{{ s.student_number }} {{ s.first_name }} {{ s.last_name }} ({{ s.gender }})</option>{% endfor %}
+ </select></label>
+ <label>Hostel<select name="hostel"><option value="">Any suitable hostel</option>
+   {% for h in hostels %}<option value="{{ h.hostel_code }}">{{ h.hostel_name }} ({{ h.gender_policy }})</option>{% endfor %}</select></label>
+ <label>Room type<select name="room_type"><option value="">Any</option>
+   {% for t in room_types %}<option>{{ t.type_name }}</option>{% endfor %}</select></label>
+ <label>Start<input type="date" name="start" value="{{ start }}" required></label>
+ <label>End<input type="date" name="end" value="{{ end }}" required></label>
+ <button type="submit" {{ 'disabled' if not waiting else '' }}>Find and assign bed</button>
+</form></div>
+<h2>Free beds right now ({{ beds|length }})</h2>
+<div class="card scroll"><table>
+ <tr><th>Hostel</th><th>Policy</th><th>Room</th><th>Type</th><th>Bed</th><th class="num">Fee / month</th><th>Room currently</th></tr>
+ {% for b in beds %}<tr><td>{{ b.hostel_code }}</td><td>{{ b.gender_policy }}</td><td>{{ b.room_number }}</td><td>{{ b.room_type }}</td>
+   <td>{{ b.bed_label }}</td><td class="num">{{ b.monthly_fee }}</td><td>{{ b.room_current_gender or 'empty' }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}
