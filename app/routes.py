@@ -1,6 +1,7 @@
 import secrets
 from datetime import date, timedelta
 
+import psycopg2
 from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 
 from .auth import login_required, roles_required
@@ -107,9 +108,12 @@ def checkout(allocation_id):
 @roles_required(*ALLOCATORS)
 def transfer():
     f = request.form
-    target = query("""SELECT h.hostel_code, r.room_number, b.bed_label FROM beds b
-                      JOIN rooms r ON r.room_id = b.room_id JOIN hostels h ON h.hostel_id = r.hostel_id
-                      WHERE b.bed_id = %s""", (f["bed_id"],))
+    try:
+        target = query("""SELECT h.hostel_code, r.room_number, b.bed_label FROM beds b
+                          JOIN rooms r ON r.room_id = b.room_id JOIN hostels h ON h.hostel_id = r.hostel_id
+                          WHERE b.bed_id = %s""", (f["bed_id"],))
+    except psycopg2.DataError:
+        target = []
     if not target:
         flash("Transfer failed: unknown bed.", "err")
         return redirect(url_for("main.residents"))
